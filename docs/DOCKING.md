@@ -117,7 +117,9 @@ A person saves up to 16 named layouts per profile, renames, updates and deletes
 them, and exports or imports a layout as a `.stylayout` file (JSON; a newer
 version's file is refused). The card of the layout in use is checked and marked
 when it was changed since. Reset returns the workspace to its default layout
-and always works.
+and always works. Animate's inspector group holds Properties, Tween, VFX and Library; a stored
+layout from before a panel existed gets it back from `repairLayout`, beside the
+panels it stands with in the default layout.
 
 ## Persistence and migration
 

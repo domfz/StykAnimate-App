@@ -680,7 +680,8 @@
      CANVAS-READ TOKENS - concrete colours per theme.
      Read with getComputedStyle(root).getPropertyValue() by:
        layer-timeline.mjs  --sheet-{surface,hover,line,ink,muted,accent,selected,span,tween,
-                           camera-accent,camera-tint,scene-accent,scene-tint,cell,cell-tween,cell-divider,cell-blank,cell-selected}
+                           camera-accent,camera-tint,scene-accent,scene-tint,cell,cell-tween,cell-generated,key-generated,
+                           cell-divider,cell-blank,cell-selected}
        audio-timeline.mjs  --audio-ink, --audio-fill
      and by the planned UI-layer `canvasChromeTheme` (--canvas-*) and the
      timeline painter update (--sheet-* marked NEW, --layer-*).
@@ -721,6 +722,8 @@
     --sheet-row-alt: var(--mist-100);         /* every 5th frame's column */
     --sheet-cell: var(--mist-500);            /* a held pose's bar, key to next key; ink keys on it 12.9:1 */
     --sheet-cell-tween: rgba(124, 92, 255, 0.3);  /* a tween's bar: time's violet */
+    --sheet-cell-generated: rgba(255, 106, 43, 0.3);  /* a frame the Tween tab made (key.tweened): orange */
+    --sheet-key-generated: var(--orange-700);         /* its key dot: 5.55 [paper] */
     --sheet-cell-divider: var(--paper);       /* the 1px seams that count frames inside a bar */
     --sheet-cell-blank: var(--slate-400);     /* a blank span's dashed outline */
     --sheet-cell-selected: rgba(13, 153, 255, 0.32);  /* the selected frames' wash, over the bars */
@@ -787,6 +790,8 @@
     --sheet-row-alt: var(--ink-750);
     --sheet-cell: var(--ink-500);             /* 1.8:1 off the rows; mist keys on it 9.4:1 */
     --sheet-cell-tween: rgba(124, 92, 255, 0.5);
+    --sheet-cell-generated: rgba(255, 106, 43, 0.42);
+    --sheet-key-generated: var(--orange-300);
     --sheet-cell-divider: var(--ink-700);
     --sheet-cell-blank: var(--ink-400);
     --sheet-cell-selected: rgba(13, 153, 255, 0.42);
@@ -910,7 +915,7 @@
       --sheet-ink: CanvasText; --sheet-muted: CanvasText; --sheet-accent: Highlight; --sheet-selected: Canvas;
       --sheet-span: GrayText; --sheet-tween: GrayText; --sheet-playhead: Highlight; --sheet-playhead-ink: HighlightText; --sheet-playhead-tab: Highlight; --sheet-cel: Canvas; --sheet-cel-line: CanvasText;
       --sheet-end: CanvasText; --sheet-hatch: GrayText; --sheet-key-outline: CanvasText;
-      --sheet-cell: GrayText; --sheet-cell-tween: GrayText; --sheet-cell-divider: Canvas; --sheet-cell-blank: CanvasText; --sheet-cell-selected: Highlight;
+      --sheet-cell: GrayText; --sheet-cell-tween: GrayText; --sheet-cell-generated: GrayText; --sheet-key-generated: CanvasText; --sheet-cell-divider: Canvas; --sheet-cell-blank: CanvasText; --sheet-cell-selected: Highlight;
       --canvas-selection: Highlight;
       --canvas-label-bg: CanvasText; --canvas-label-text: Canvas; --canvas-muted: GrayText;
       --sheet-camera-accent: CanvasText; --sheet-camera-tint: Canvas; --sheet-scene-accent: CanvasText; --sheet-scene-tint: Canvas;

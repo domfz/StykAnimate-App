@@ -168,6 +168,93 @@ impl Editor {
         self.publish(plan, if blank { "Insert blank keyframe" } else { "Insert keyframe" }, selection, None)
     }
 
+    /// Turns the inbetweens of `start..end` (end exclusive) into real keys. Every pose is evaluated
+    /// before any key is written, so eased motion is baked exactly. Drawing layers, existing keys, empty exposures
+    /// and ticks past a layer's end are left alone. The keys written are marked `tweened`.
+    /// `options.sources` (the Tween tab): for each target tick start+1..end-1, the (fractional) tick whose
+    /// pose it takes, clamped to the segment. That gives custom curves, holds and spacing on twos.
+    pub(crate) fn sheet_bake_inbetweens(&mut self, ids: &Value, start: f64, end: f64, options: &Value) -> Result<bool, EditError> {
+        let ids: Vec<String> = self.list(ids).into_iter().filter(|id| !self.drawing_layer(std::slice::from_ref(id))).collect();
+        let (start, end) = (checked_tick(start)?, checked_tick(end.min(MAX_SHEET_TICKS - 1.0))?);
+        if ids.is_empty() || end - start < 2.0 {
+            return Ok(false);
+        }
+        let mut frames = Vec::new();
+        let mut tick = start + 1.0;
+        let sources: Vec<f64> = items(options.get("sources")).iter().filter_map(Value::as_f64).collect();
+        let custom = sources.len() as f64 == end - start - 1.0;
+        while tick < end {
+            let source = if custom { sources[(tick - start - 1.0) as usize].clamp(start, end) } else { tick };
+            frames.push((tick, self.evaluated(source, false)?));
+            tick += 1.0;
+        }
+        let mut plan = self.planner(&ids)?;
+        let mut wrote = false;
+        for id in &ids {
+            let mut written = Vec::new();
+            for (tick, frame) in &frames {
+                let keys = plan.keys(id);
+                if *tick >= plan.end(id) {
+                    break;
+                }
+                let Some(previous) = key_at(&keys, *tick).map(|i| keys[i].clone()) else { continue };
+                if num(&previous, "tick") == Some(*tick) || previous.get("empty").is_some_and(Value::truthy) {
+                    continue;
+                }
+                plan.write(id, *tick, frame, Write { blank: false, easing: Some(&previous), extend: false })?;
+                written.push(*tick);
+                wrote = true;
+            }
+            // The keys written here carry `tweened: true`, so the timeline can colour them apart from drawn keys.
+            let keys: Vec<Value> = plan
+                .keys(id)
+                .into_iter()
+                .map(|key| match num(&key, "tick") {
+                    Some(tick) if written.contains(&tick) => {
+                        let mut key = key.as_obj().cloned().unwrap_or_default();
+                        key.set("tweened", Value::Bool(true));
+                        Value::object(key)
+                    }
+                    _ => key,
+                })
+                .collect();
+            plan.set_keys(id, keys);
+        }
+        if !wrote {
+            return Ok(false);
+        }
+        let selection = self.selection_state();
+        self.publish(plan, "Tween frames", selection, None)
+    }
+
+    /// Sets (`flag`) or clears the `tweened` mark of the keys at ticks start..=end on these layers.
+    pub(crate) fn sheet_mark_tweened(&mut self, ids: &Value, start: f64, end: f64, flag: bool) -> Result<bool, EditError> {
+        let ids = self.list(ids);
+        let mut plan = self.planner(&ids)?;
+        let mut changed = false;
+        for id in &ids {
+            let keys: Vec<Value> = plan
+                .keys(id)
+                .into_iter()
+                .map(|key| match num(&key, "tick") {
+                    Some(tick) if tick >= start && tick <= end && key.get("tweened").is_some_and(Value::truthy) != flag => {
+                        changed = true;
+                        let mut key = key.as_obj().cloned().unwrap_or_default();
+                        if flag { key.set("tweened", Value::Bool(true)); } else { key.remove("tweened"); }
+                        Value::object(key)
+                    }
+                    _ => key,
+                })
+                .collect();
+            plan.set_keys(id, keys);
+        }
+        if !changed {
+            return Ok(false);
+        }
+        let selection = self.selection_state();
+        self.publish(plan, if flag { "Mark tween frames" } else { "Keep tween frames as keyframes" }, selection, None)
+    }
+
     pub(crate) fn sheet_duplicate_frame_after(&mut self, ids: &Value, tick: &Value) -> Result<bool, EditError> {
         let (ids, tick) = (self.list(ids), self.tick_or_playhead(tick));
         if self.drawing_layer(&ids) {

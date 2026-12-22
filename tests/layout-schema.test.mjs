@@ -185,7 +185,7 @@ test('normalization keeps every panel in a place it allows', () => {
   // Missing panels come back in the default preset's place; tab orders are consecutive; one active tab per island.
   const partial = normalizeArrangement({panels: [{id: 'library', dock: 'right', order: 7, active: true}, {id: 'vfx', dock: 'right', order: 3, active: true}]}, 'animate');
   assert.deepEqual(partial.panels.filter(record => record.side === 'right').map(record => [record.id, record.order, record.active ?? false]),
-    [['properties', 0, false], ['vfx', 1, true], ['library', 2, false]]);
+    [['properties', 0, false], ['vfx', 1, true], ['library', 2, false], ['tween', 3, false]]);
   assert.equal(place(partial, 'timeline'), 'bottom');
   const build = normalizeArrangement({panels: []}, 'build');
   assert.equal(place(build, 'structure'), 'strip@left');
@@ -199,14 +199,14 @@ test('records of panels this version does not know are kept but bounded', () => 
     {id: 'notes', dock: 'drawer', side: 'drawer'},
     ...Array.from({length: 12}, (_, index) => ({id: `extra-${index}`, dock: 'right'})),
   ]}, 'animate');
-  const unknown = arrangement.panels.filter(record => !['properties', 'vfx', 'library', 'timeline'].includes(record.id));
+  const unknown = arrangement.panels.filter(record => !['properties', 'vfx', 'library', 'tween', 'timeline'].includes(record.id));
   assert.equal(unknown[0].id, 'audio-mixer');
   assert.deepEqual(unknown[0].extra, {deep: true});
   assert.deepEqual(unknown[1], {id: 'notes', dock: 'drawer', side: 'drawer'}, 'a dock type from a newer version is kept');
   assert.equal(unknown.length, 8);
   assert.ok(!unknown.some(record => record.id === 'Bad Id' || record.id === 'broken'));
   // Built-in presets never carry them.
-  assert.equal(presetArrangement('animate', 'animate').panels.length, 4);
+  assert.equal(presetArrangement('animate', 'animate').panels.length, 5);
 });
 
 // A 2.x file from a newer version: data this version does not read (all reported lost in review).
@@ -248,7 +248,7 @@ test('a newer 2.x file keeps what this version does not read through a save', ()
   assert.deepEqual(animate.panels.find(record => record.id === 'vfx'), {id: 'vfx', dock: 'top', side: 'top', order: 0, height: 180});
   assert.deepEqual(written.saved[0].arrangement.panels.find(record => record.id === 'vfx'), {id: 'vfx', dock: 'top', side: 'top', order: 0, height: 180});
   // Each panel still has exactly one record.
-  assert.deepEqual(animate.panels.map(record => record.id).sort(), ['library', 'properties', 'structure', 'timeline', 'vfx']);
+  assert.deepEqual(animate.panels.map(record => record.id).sort(), ['library', 'properties', 'structure', 'timeline', 'tween', 'vfx']);
 });
 
 test('records this version only keeps are solved at home or not at all, until the user moves them', () => {
@@ -257,7 +257,7 @@ test('records this version only keeps are solved at home or not at all, until th
   const solvable = solvableArrangement(entry, 'animate');
   assert.equal(place(solvable, 'vfx'), 'right');
   assert.deepEqual(solvable.panels.filter(record => record.dock === 'right').map(record => [record.id, record.active ?? false]),
-    [['properties', true], ['library', false], ['vfx', false]]);
+    [['properties', true], ['library', false], ['tween', false], ['vfx', false]]);
   assert.equal(solvableArrangement(defaultArrangement('animate'), 'animate'), defaultArrangement('animate'), 'nothing to re-home: the same object');
   // Showing or moving it places it for good; moves of other panels leave it alone.
   assert.equal(place(activatePanel(entry, 'vfx', {mode: 'animate'}), 'vfx'), 'right');
@@ -307,7 +307,7 @@ test('island shares belong to the islands, not to the tabs that move between the
   // Swapping Library and VFX between the islands keeps each island's share.
   const swapped = movePanel(movePanel(stacked, 'vfx', 'right', {mode: 'animate', group: 1}), 'library', 'right', {mode: 'animate', group: 0});
   assert.deepEqual(swapped.panels.filter(record => record.dock === 'right').map(record => [record.id, record.group ?? 0]),
-    [['properties', 0], ['library', 0], ['vfx', 1]]);
+    [['properties', 0], ['tween', 0], ['library', 0], ['vfx', 1]]);
   assert.deepEqual(swapped.weights, {right: [0.75, 0.25]});
   // One island left: no shares; invalid shares are equal; shares are stored only where islands stack.
   assert.deepEqual(movePanel(stacked, 'library', 'right', {mode: 'animate', group: 0}).weights, {});
@@ -347,16 +347,18 @@ test('each workspace offers its presets; Build folds Structure to its strip on t
   assert.deepEqual(presetsFor('build').map(preset => preset.id), ['focus', 'build', 'build-timeline']);
   const animate = defaultArrangement('animate');
   assert.deepEqual(animate.panels.map(record => [record.id, record.dock, record.order, record.active ?? false]),
-    [['properties', 'right', 0, true], ['vfx', 'right', 1, false], ['library', 'right', 2, false], ['timeline', 'bottom', 0, true]]);
+    [['properties', 'right', 0, true], ['vfx', 'right', 1, false], ['library', 'right', 2, false], ['tween', 'right', 3, false], ['timeline', 'bottom', 0, true]]);
   assert.equal(animate.rail, 'left');
   assert.equal(animate.bottomSpan, 'full');
-  assert.ok(sameArrangement(defaultArrangement('draw'), animate));
+  // Draw keeps Animate's arrangement without the Tween tab, which belongs to Animate.
+  assert.deepEqual(defaultArrangement('draw').panels.map(record => [record.id, record.dock, record.order]),
+    animate.panels.filter(record => record.id !== 'tween').map(record => [record.id, record.dock, record.order]));
   const build = defaultArrangement('rig');
   assert.equal(place(build, 'structure'), 'strip@left');
   assert.equal(place(build, 'timeline'), 'hidden@bottom');
   assert.equal(place(presetArrangement('build-timeline', 'rig'), 'timeline'), 'bottom');
   const review = presetArrangement('review', 'animate');
-  assert.deepEqual(['properties', 'vfx', 'library', 'timeline'].map(id => place(review, id)), ['hidden@right', 'hidden@right', 'hidden@right', 'strip@bottom']);
+  assert.deepEqual(['properties', 'vfx', 'library', 'tween', 'timeline'].map(id => place(review, id)), ['hidden@right', 'hidden@right', 'hidden@right', 'hidden@right', 'strip@bottom']);
   assert.equal(presetArrangement('timing', 'draw'), null, 'Timing belongs to Animate');
   assert.equal(presetArrangement('focus', 'animate'), null, 'Focus is a toggle');
 });

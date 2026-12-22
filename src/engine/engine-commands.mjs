@@ -50,7 +50,7 @@ export const SESSION_COMMANDS = Object.freeze([
   'setOrigin', 'setPolygonOpacity', 'setPoseChoice', 'setPoseProperty', 'setRigBehavior', 'setSceneBackground', 'setSceneColor', 'setSecondaryAngleReference',
   'setSegmentValues', 'setSpatialCamera', 'setSpatialFeetPinned', 'setSpatialIKTarget', 'setSpatialMotion', 'setSpatialPose',
   'setSpatialProportions', 'setVfxClip', 'setVfxClipEasing', 'setVfxClipParameter', 'setVfxClipParameters', 'setVfxParameter', 'setVfxScope',
-  'sheetAppendFrame', 'sheetClearFrames', 'sheetClearKeys', 'sheetCopyFrames', 'sheetDuplicateFrameAfter', 'sheetInsertFrames', 'sheetInsertKey',
+  'sheetAppendFrame', 'sheetBakeInbetweens', 'sheetClearFrames', 'sheetClearKeys', 'sheetCopyFrames', 'sheetDuplicateFrameAfter', 'sheetInsertFrames', 'sheetInsertKey', 'sheetMarkTweened',
   'sheetMoveFrames', 'sheetPasteFrames', 'sheetRemoveFrames', 'sheetSetDuration', 'sheetSetEasing', 'sheetTransferFrames', 'slideConnector',
   'splitAudioClip', 'splitBuilderSegments', 'splitMovieclip', 'splitSegment', 'splitSegmentBranch', 'toggleVfxClipKey', 'transformCamera',
   'transformFigureHandle', 'trimVfxClipStart', 'unjoinFigure', 'unsplitSegment', 'updateBuilderSegmentStyle', 'updateCameraDrag', 'updateDraftFrame',

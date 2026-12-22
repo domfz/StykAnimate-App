@@ -14,6 +14,7 @@ test('the catalogue describes today\'s panels with their limits and places', () 
     ['properties', ['right', 'left'], true, 256, 320, 420],
     ['vfx', ['right', 'left'], true, 256, 320, 420],
     ['library', ['right', 'left'], true, 256, 320, 460],
+    ['tween', ['right', 'left'], true, 256, 320, 420],
     ['structure', ['left', 'right'], true, 200, 232, 360],
     ['timeline', ['bottom'], false, 168, null, null],
   ]);

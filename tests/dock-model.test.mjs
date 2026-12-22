@@ -188,7 +188,7 @@ test('moves preview what they do: a panel beside the stage, as a tab, split, at 
   assert.equal(top.x, bottom.x);
   assert.ok(Math.abs(top.height - bottom.height) <= 1, 'a split shares its group\'s place equally');
   const tab = movePanel(split, 'library', {kind: 'tab', group: findPanel(split, 'properties').group.id, index: 0}, options);
-  assert.deepEqual(findPanel(tab, 'properties').group.tabs, ['library', 'properties', 'vfx']);
+  assert.deepEqual(findPanel(tab, 'properties').group.tabs, ['library', 'properties', 'vfx', 'tween']);
   const edge = movePanel(base, 'library', {kind: 'edge', side: 'left'}, options);
   assert.equal(edge.root.type, 'split');
   assert.equal(edge.root.axis, 'row');
@@ -196,7 +196,7 @@ test('moves preview what they do: a panel beside the stage, as a tab, split, at 
   const floated = movePanel(base, 'vfx', {kind: 'float', rect: {x: 100, y: 100, w: 300, h: 400}}, options);
   assert.equal(findPanel(floated, 'vfx').where, 'float');
   const back = dockFloat(floated, floated.floats[0].id, {mode, fallback: base});
-  assert.deepEqual(findPanel(back, 'vfx').group.tabs, ['properties', 'vfx', 'library'], 'a float docks back where it came from');
+  assert.deepEqual(findPanel(back, 'vfx').group.tabs, ['properties', 'vfx', 'library', 'tween'], 'a float docks back where it came from');
   // A lone tab dropped on itself changes nothing.
   const alone = findPanel(left, 'vfx').group.id;
   assert.equal(movePanel(left, 'vfx', {kind: 'split', target: alone, side: 'top'}, options), left);
@@ -207,7 +207,7 @@ test('closed panels come back where they were, and Reset always restores the wor
   const closed = closePanel(defaultLayout(mode), 'vfx', options);
   assert.equal(findPanel(closed, 'vfx').where, 'closed');
   const open = reopenPanel(closed, 'vfx', options);
-  assert.deepEqual(findPanel(open, 'vfx').group.tabs, ['properties', 'vfx', 'library']);
+  assert.deepEqual(findPanel(open, 'vfx').group.tabs, ['properties', 'vfx', 'library', 'tween']);
   let state = defaultState();
   state = setLayout(state, mode, closePanel(closePanel(closePanel(state.workspaces[mode].layout, 'properties', options), 'vfx', options), 'library', options));
   assert.equal(isModified(state, mode), true);
@@ -313,7 +313,7 @@ test('small windows fold without changing the arrangement', () => {
   const stored = JSON.stringify(layout);
   const compact = solveDock(layout, {width: 720, height: 800, mode: 'animate', metrics});
   assert.equal(compact.groups.find(group => group.tabs.includes('vfx')).state, 'strip', 'left folds to a strip');
-  assert.deepEqual(compact.sheet, ['properties', 'library'], 'right folds to the sheet');
+  assert.deepEqual(compact.sheet, ['properties', 'library', 'tween'], 'right folds to the sheet');
   assert.ok(compact.stage.width >= 360);
   const low = solveDock(layout, {width: 1440, height: 560, mode: 'animate', metrics});
   assert.equal(low.groups.find(group => group.tabs.includes('timeline')).state, 'header');

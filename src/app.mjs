@@ -101,6 +101,7 @@ import { installModifierDock } from "./touch/modifier-dock.mjs";
 import { initBuilderMode } from "./builder-mode.mjs";
 import { configureInspectorSections, inspectorView } from "./inspector-view.mjs";
 import { updateInspectorDOM } from "./inspector-dom.mjs";
+import { installTweenPanel } from "./tween-panel.mjs";
 import { installInspectorBindings } from "./inspector-bindings.mjs";
 import {syncCameraControls, drawCameraMonitor} from './camera-monitor.mjs';
 import { AssetLibrary } from "./asset-library.mjs";
@@ -1981,6 +1982,7 @@ function renderProperties() {
   // Draw builds the same brush panel after every undo and stroke: markup the panel already shows is not parsed and reconciled again.
   if (!(drawingController?.active && inspectorHtml === drawnInspectorHtml && !$("inspector").contains(document.activeElement)))
     updateInspectorDOM($("inspector"), inspectorHtml, {preserveDisclosure});
+  window.styk?.tween?.schedule();
   drawnInspectorHtml = drawingController?.active ? inspectorHtml : null;
   drawingController?.active && drawingController.paintPreview($("inspector"));
   cameraMotionControls?.sync();
@@ -5641,6 +5643,10 @@ async function init() {
     activate: id => shell.showPanel(id, {focus: false}), playheadHeld: () => state.scrubbing,
     openProject: guarded(file => importFiles([file]))});
   shell.define({id: 'library', root: () => $('user-library'), onVisibility: visible => window.styk.library.panelVisible(visible)});
+  // The Tween tab (src/tween-panel.mjs).
+  window.styk.tween = installTweenPanel({editor, actions, root: $('tween-panel'), open: () => shell.showPanel('tween'),
+    timelineMode: () => state.settings.timelineMode, pause, finishEdit: finishCurrentEdit, toast: text => toast(text), onError: fail});
+  shell.define({id: 'tween', root: () => $('tween-panel'), onVisibility: visible => window.styk.tween.visible(visible)});
   const libraryInsert = (asset, point) =>
     builderMode?.active ? toast(interfaceText("app.finishTheFigureOrReturnToAnimateTo2"), "app.finishTheFigureOrReturnToAnimateTo2", {}) : window.styk.library.insert(asset, point);
   installLibraryDrop(viewport, {position: worldPoint, insert: libraryInsert, onError: fail});
