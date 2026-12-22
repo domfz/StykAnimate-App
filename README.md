@@ -15,6 +15,40 @@
   <a href="https://www.youtube.com/channel/UCZg7hZc23PNufzxnX8mCaCw">YouTube</a>
 </p>
 
+## StykAnimate Nightshift
+
+This branch (`nightshift`, the default branch of this fork) is a personal build of StykAnimate. It adds the changes below on top of the original
+[filippocalippo/StykAnimate-App](https://github.com/filippocalippo/StykAnimate-App). It is not an official release.
+
+**Tweening**
+- **Tween tab** next to Properties (also *Animation → Tween frames…*, *View → Panels → Tween*, and *Tween from here…* on the timeline's right-click menu),
+  modelled on Stick Nodes. Select a keyframe in the Advanced timeline, then tween to the next keyframe or from the previous one:
+  - **Timing:** tween frames, hold at start (Stick Nodes' delay), hold at end, spacing on ones / twos / threes.
+  - **Motion:** curve (Linear, Sine, Quadratic, Cubic, Quartic, Quintic, Exponential, Circular, Bounce) with ease in / out / in & out, and a live
+    curve and spacing-chart preview.
+  - **Apply** replaces the frames between the two keyframes; **Remove tween frames** and **Keep as keyframes** act on an existing tween.
+- **Tween frames are real keyframes.** You can pose them, they show in the onion skin, and Ctrl+Z undoes a whole tween. They are drawn **orange**
+  on the timeline (`tweened: true` on the key), and get hold easing, so dragging one out holds the pose instead of tweening invisibly.
+  IK pins carry over: a foot pinned to the same spot in both keyframes stays planted.
+- Only the active layer changes; the layer keeps its length. Drawing layers are not tweened. New engine commands:
+  `sheetBakeInbetweens` (with per-frame source ticks) and `sheetMarkTweened`.
+
+**IK and properties**
+- The IK section in Properties explains every option (IK, Pinned, Stretch, Chain, Direction, Rotation), and the Static switch's tooltip says what it
+  does and doesn't do.
+- With **Edit N frames together** on, the IK switches change the joint in every selected keyframe at once (one undo step).
+
+**Library and Pivot files**
+- My library lists Pivot `.stk` and `.piv` files; inserting a `.piv` opens it as a project.
+- Compressed Pivot `.stk` figures without the marker byte (bare zlib) open instead of failing with "Unsupported STK layout".
+- Deep folder paths in the Library stay inside the panel.
+
+**Other**
+- Updates from the official release feed are turned off, so an official update can't replace this build.
+- The Nightshift UI text is English only (not localized).
+
+Build it with `npm run engine:build` and `npm run dist:linux` (see [Build from source](#build-from-source)); the AppImage lands in `release/`.
+
 ## Features
 
 - **Pose stick figures** with fixed-length joints, IK for arms and legs, stretchy nodes and 3D figures with depth.

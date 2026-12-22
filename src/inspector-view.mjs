@@ -473,7 +473,7 @@ function jointDescriptor(editor, figure, segment, number, {range, scope, drawing
     : editor.branchSelected ? {messageKey:'inspectorView.branchFrom',messageParams:{name:ownMessage}} : ownMessage;
   const title = typeof titleMessage==='string'?titleMessage:interfaceText(titleMessage.messageKey,titleMessage.messageParams);
   const titleBinding = typeof titleMessage==='string'?{}:{nameKey:titleMessage.messageKey,nameParams:titleMessage.messageParams};
-  const staticSwitch = {kind: 'field-switch', id: 'static-joint', label: interfaceText("inspectorView.static"), labelKey: "inspectorView.static", checked: isStatic(segment), tip: interfaceText("inspectorView.doesNotTurnWithItsParent"), tipKey: "inspectorView.doesNotTurnWithItsParent"};
+  const staticSwitch = {kind: 'field-switch', id: 'static-joint', label: interfaceText("inspectorView.static"), labelKey: "inspectorView.static", checked: isStatic(segment), tip: 'Static: keeps its own angle when the joint above it turns (a head that stays upright while the body leans). It does not hold the joint in place; for a foot on the ground use IK → Pinned.'};
   const colour = {kind: 'color', picker: 'paint', id: 'segment-color', label: interfaceText("inspectorView.colour"), labelKey: "inspectorView.colour", description: interfaceText("inspectorView.segmentColor"), descriptionKey: "inspectorView.segmentColor", value: solid ? hex(paint.stops[0].color) : undefined,
     paint: paintCSS(paint), caption: solid ? undefined : interfaceText('inspectorView.valueValue1Gradient', {value: {messageKey: 'colorPicker.' + paint.type}, value1: ''})};
   const width = number(interfaceText("inspectorView.width"), 'thickness', segment.thickness, 'px', {min: 0, labelKey: "inspectorView.width", labelParams: {}});

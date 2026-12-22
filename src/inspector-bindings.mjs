@@ -31,6 +31,27 @@ import {shortest} from './pivot/read-view.mjs';
 export function inspectorBindings(ctx) {
   const {editor, state} = ctx;
   const layerId = (target) => target.dataset.layerId || editor.activeLayerId;
+  /** Nightshift: an IK switch with "Edit N frames together" on changes the joint in every selected keyframe (one undo
+   * step), not only in the keyframe at the playhead. */
+  const ikAcross = (patch) => {
+    const ticks = ctx.rangeFrames?.()?.sheetTicks;
+    if (!ticks || ticks.length < 2) return editor.setNodeIK(patch);
+    const home = editor.tick, uid = editor.selectedUid, joint = editor.selectedJoint;
+    try {
+      return editor.movieclipBatch('Set IK on selected frames', () => {
+        for (const tick of [...ticks].sort((a, b) => a - b)) {
+          editor.keepSelectionOnSeek?.();
+          editor.seek(tick);
+          if (editor.selectedUid !== uid || editor.selectedJoint !== joint) editor.select(uid, joint);
+          editor.setNodeIK(patch);
+        }
+      });
+    } finally {
+      editor.keepSelectionOnSeek?.();
+      editor.seek(home);
+      if (editor.selectedUid !== uid || editor.selectedJoint !== joint) editor.select(uid, joint);
+    }
+  };
   return [
     ['#figure-layer', async (target) => {
       ctx.finishCurrentEdit();const id=target.value,uids=[...editor.selectedUids];
@@ -64,12 +85,12 @@ export function inspectorBindings(ctx) {
       const index=Number(target.dataset.polygonSide),side=target.value;target.value=editor.figure.polyfills[index]._stykSurface?.side??(editor.figure.polyfills[index]._stykSurface?'front':'both');
       changeSurfaceSide(editor,index,side,{showDialog:ctx.showDialog,closeDialog:ctx.closeDialog});
     }],
-    ['#node-is-ik', (target) => { editor.setNodeIK({enabled: target.checked}); }],
-    ['#node-ik-pinned', (target) => { ctx.stats.feature('ik'); editor.setNodeIK({pinned: target.checked}); }],
-    ['#node-ik-chain', (target) => { editor.setNodeIK({chainLength: target.valueAsNumber}); }],
+    ['#node-is-ik', (target) => { ikAcross({enabled: target.checked}); }],
+    ['#node-ik-pinned', (target) => { ctx.stats.feature('ik'); ikAcross({pinned: target.checked}); }],
+    ['#node-ik-chain', (target) => { ikAcross({chainLength: target.valueAsNumber}); }],
     ['#node-ik-rotation', (target) => { editor.rotateIKTarget(target.valueAsNumber * Math.PI / 180); }],
-    ['#node-ik-stretch', (target) => { editor.setNodeIK({allowStretch: target.checked}); }],
-    ['[name="node-ik-bend"]', (target) => { editor.setNodeIK({bendDirection: Number(target.value)}); }],
+    ['#node-ik-stretch', (target) => { ikAcross({allowStretch: target.checked}); }],
+    ['[name="node-ik-bend"]', (target) => { ikAcross({bendDirection: Number(target.value)}); }],
     // The checkbox mirrors the timeline header's Edit selected frames (toggle-range-edit).
     ['#apply-range-movement', (target) => { state.applyRange = target.checked; ctx.queueUI(); }],
     ['#figure-name', (target) => { editor.updateFigureStyle({ name: target.value }); }],
