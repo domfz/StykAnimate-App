@@ -298,6 +298,7 @@
         <!-- The dock host (src/shell/dock-host.mjs) places these panels and their tabs; what is not on screen waits here. -->
         <div class="shell-parking" hidden>
           <button type="button" role="tab" class="ui-tab" id="properties-tab" data-vfx-tab="properties" data-panel="properties" aria-controls="properties-panel" aria-selected="true" data-i18n="chrome.properties">Properties</button>
+          <button type="button" role="tab" class="ui-tab" id="tween-tab" data-panel="tween" aria-controls="tween-panel" aria-selected="false" tabindex="-1">Tween</button>
           <button type="button" role="tab" class="ui-tab" id="vfx-tab" data-vfx-tab="vfx" data-panel="vfx" aria-controls="vfx-panel" aria-selected="false" tabindex="-1" data-i18n="chrome.vfx">VFX</button>
           <button type="button" role="tab" class="ui-tab" id="library-tab" data-panel="library" aria-controls="user-library" aria-selected="false" tabindex="-1" data-i18n="chrome.library">Library</button>
           <div id="builder-outliner" class="builder-outliner shell-panel" data-panel="structure" hidden></div>
@@ -306,6 +307,7 @@
               <div class="inspector-head" data-slot="inspector-head" hidden></div>
               <div id="inspector"></div>
             </section>
+            <section id="tween-panel" class="shell-panel" data-panel="tween" role="tabpanel" aria-labelledby="tween-tab" hidden></section>
             <div id="vfx-panel" class="shell-panel" data-panel="vfx" role="tabpanel" aria-labelledby="vfx-tab" hidden></div>
             <section id="user-library" class="shell-panel" data-panel="library" role="tabpanel" aria-labelledby="library-tab" hidden></section>
         </div>

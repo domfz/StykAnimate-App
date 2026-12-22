@@ -304,7 +304,7 @@ export function repairLayout(input, mode, {catalog = PANEL_CATALOG, fallback = n
 // ---------------------------------------------------------------------------
 // Homes: where a panel goes when nothing else says
 
-const HOME_SIDE = Object.freeze({properties: 'right', vfx: 'right', library: 'right', structure: 'left', timeline: 'bottom'});
+const HOME_SIDE = Object.freeze({properties: 'right', tween: 'right', vfx: 'right', library: 'right', structure: 'left', timeline: 'bottom'});
 
 /**
  * Puts a panel that is nowhere at its home: beside the panels it shares a

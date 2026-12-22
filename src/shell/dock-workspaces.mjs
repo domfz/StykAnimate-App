@@ -45,7 +45,7 @@ const extras = (source, known) => Object.fromEntries(Object.entries(source).filt
 // ---------------------------------------------------------------------------
 // Built-in presets
 
-const inspector = (extra = {}) => ({type: 'group', id: 'g2', tabs: ['properties', 'vfx', 'library'], active: 'properties', ...extra});
+const inspector = (extra = {}) => ({type: 'group', id: 'g2', tabs: ['properties', 'tween', 'vfx', 'library'], active: 'properties', ...extra});
 const timeline = (extra = {}) => ({type: 'group', id: 'g3', tabs: ['timeline'], active: 'timeline', ...extra});
 const structure = () => ({type: 'group', id: 'g1', tabs: ['structure'], active: 'structure', collapsed: true});
 const stage = () => ({type: STAGE, flex: 1});
@@ -62,10 +62,10 @@ export const PRESETS = Object.freeze([
     layout: {root: over(beside(stage(), inspector()), timeline()), floats: [], closed: [], tools: 'left'}},
   {id: 'timing', titleKey: 'shell.preset.timing', modes: ['animate'], shares: {g3: 0.4},
     layout: {root: over(beside(stage(), {...inspector(), tabs: ['properties'], active: 'properties'},
-      {type: 'group', id: 'g4', tabs: ['vfx', 'library'], active: 'vfx', collapsed: true}), timeline()), floats: [], closed: [], tools: 'left'}},
+      {type: 'group', id: 'g4', tabs: ['tween', 'vfx', 'library'], active: 'tween', collapsed: true}), timeline()), floats: [], closed: [], tools: 'left'}},
   {id: 'focus', titleKey: 'shell.preset.focus', modes: [...MODES], toggle: true},
   {id: 'review', titleKey: 'shell.preset.review', modes: ['animate'],
-    layout: {root: over(stage(), timeline({collapsed: true})), floats: [], closed: [{id: 'properties'}, {id: 'vfx'}, {id: 'library'}], tools: 'left'}},
+    layout: {root: over(stage(), timeline({collapsed: true})), floats: [], closed: [{id: 'properties'}, {id: 'tween'}, {id: 'vfx'}, {id: 'library'}], tools: 'left'}},
   {id: 'draw', titleKey: 'shell.preset.draw', modes: ['draw'],
     layout: {root: over(beside(stage(), inspector()), timeline()), floats: [], closed: [], tools: 'left'}},
   {id: 'build', titleKey: 'shell.preset.build', modes: ['rig'],

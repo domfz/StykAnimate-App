@@ -21,6 +21,8 @@ import {motionRows,paintMotionRow,paintMotionRibbon,MOTION_COLORS,cameraMotionTi
 import {attachTimelineHotkeys} from './timeline-hotkeys.mjs';
 import {pasteSheetClipboard} from './shared-clipboard.mjs';
 import {sheetKeyAt} from './layer-sheet.mjs';
+/** Nightshift: keys made by Tween frames (key.tweened) read orange on the timeline. */
+const NIGHTSHIFT_TWEEN_CELL='rgba(255,159,67,.32)',NIGHTSHIFT_TWEEN_DOT='#ff9f43';
 import {drawingMetadata} from './drawing-model.mjs';
 import {icon} from './icons.mjs';
 import {showTimelineMenu, timelineLayerMenuGroups} from './timeline-menu.mjs';
@@ -371,17 +373,17 @@ export class Timeline{
       const {top,height}=this._cellBox(y,size);
       if(!layer.drawing){
         // One path per fill; bars are clipped a little past the view, so a long hold stays one cheap shape.
-        const held=new Path2D(),tweened=new Path2D(),blank=new Path2D(),seams=new Path2D(),lo=-8,hi=w+8;
+        const held=new Path2D(),tweened=new Path2D(),generated=new Path2D(),blank=new Path2D(),seams=new Path2D(),lo=-8,hi=w+8;
         for(let i=from;i<track.keys.length;i++){
           const key=track.keys[i],next=track.keys[i+1],end=next?.tick??track.end;if(key.tick>last+1)break;if(end<=first-1)continue;
           const x0=key.tick*step-sx+1,x1=end*step-sx-1;if(x1-x0<1)continue;
           const a=Math.max(lo,x0),b=Math.min(hi,x1),radius=Math.min(6,height/2,(x1-x0)/2);
           if(blankOf(key)){blank.roundRect(a+.5,top+.5,Math.max(0,b-a-1),height-1,radius);continue;}
           const tween=next&&!blankOf(next)&&!['hold','constant'].includes(key.interpolation);
-          (tween?tweened:held).roundRect(a,top,Math.max(0,b-a),height,radius);
+          (key.tweened?generated:tween?tweened:held).roundRect(a,top,Math.max(0,b-a),height,radius);
           if(step>=10)for(let tick=Math.max(key.tick+1,first);tick<end&&tick<=last+1;tick++)seams.rect(Math.round(tick*step-sx)-.5,top+4,1,height-8);
         }
-        ctx.fillStyle=c.cell;ctx.fill(held);ctx.fillStyle=c['cell-tween'];ctx.fill(tweened);ctx.fillStyle=c['cell-divider'];ctx.fill(seams);
+        ctx.fillStyle=c.cell;ctx.fill(held);ctx.fillStyle=c['cell-tween'];ctx.fill(tweened);ctx.fillStyle=NIGHTSHIFT_TWEEN_CELL;ctx.fill(generated);ctx.fillStyle=c['cell-divider'];ctx.fill(seams);
         ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.strokeStyle=c['cell-blank'];ctx.stroke(blank);ctx.setLineDash([]);
         this._paintSelection(ctx,layer,y,size,sx);
       }
@@ -401,13 +403,13 @@ export class Timeline{
       }
       // Keys: ink dots at the start of their bar (Camera gold, Scene violet); blank keys and cel starts hollow.
       const dot=this._touch()?Math.max(3,Math.min(size>=40?7:5.5,step*.3)):Math.max(2.5,Math.min(size<=24?3.5:4.5,step*.34)),rowSelected=this.selectedLayers.has(layer.id),picked=tick=>rowSelected&&tick>=this.start&&tick<=this.end;
-      const filled=new Path2D(),hollow=new Path2D();
+      const filled=new Path2D(),hollow=new Path2D(),generatedDots=new Path2D();
       for(let i=from;i<track.keys.length;i++){
         const key=track.keys[i];if(key.tick>last)break;if(key.tick<first)continue;const x=(key.tick+.5)*step-sx;
         if(layer.drawing||blankOf(key)){hollow.moveTo(x+dot*.85,cy);hollow.arc(x,cy,dot*.85,0,Math.PI*2);}
-        else{filled.moveTo(x+dot,cy);filled.arc(x,cy,dot,0,Math.PI*2);}
+        else{const path=key.tweened?generatedDots:filled;path.moveTo(x+dot,cy);path.arc(x,cy,dot,0,Math.PI*2);}
       }
-      ctx.fillStyle=color;ctx.fill(filled);
+      ctx.fillStyle=color;ctx.fill(filled);ctx.fillStyle=NIGHTSHIFT_TWEEN_DOT;ctx.fill(generatedDots);
       ctx.lineWidth=1.5;ctx.fillStyle=c.surface;ctx.fill(hollow);ctx.strokeStyle=layer.drawing?c['draw-line']:color;ctx.stroke(hollow);
       // The hovered frame: an outline, so the frame a click lands on is plain (not over the selection, which has its own).
       const hover=this.hover;
@@ -780,6 +782,7 @@ export class Timeline{
       [{heading:interfaceText(frames>1?'layerTimeline.framesRange':'filmstrip.card',frames>1?{first:this.start+1,last:this.end+1}:{frame:this.start+1}),headingKey:frames>1?'layerTimeline.framesRange':'filmstrip.card',headingParams:frames>1?{first:this.start+1,last:this.end+1}:{frame:this.start+1}},
        !locked&&{label:interfaceText("layerTimeline.addFrame"), labelKey: "layerTimeline.addFrame",shortcut:this.shortcut('add-frame'),symbol:'plus',action:()=>this.addFrame()},
        !selected?.drawing&&!locked&&this.ids.length>0&&{label:interfaceText("layerTimeline.changeEasing"), labelKey: "layerTimeline.changeEasing",symbol:'sliders',action:()=>this.showEasingPopover(event)},
+       !selected?.drawing&&!locked&&globalThis.styk?.tween&&{label:'Tween from here…',symbol:'tween',action:()=>globalThis.styk.tween.open()},
        hasFrames&&!locked&&{label:interfaceText("layerTimeline.extendExposure"), labelKey: "layerTimeline.extendExposure",shortcut:this.shortcut('extend-keyframe'),symbol:'stretch-horizontal',action:()=>this.extendKeyframe()}],
       [selected?.drawing&&!locked&&{heading:interfaceText("layerTimeline.drawing"),headingKey:'layerTimeline.drawing'},
        selected?.drawing&&!locked&&{label:interfaceText("layerTimeline.blankDrawingHere"), labelKey: "layerTimeline.blankDrawingHere",shortcut:this.shortcut('insert-blank-key'),symbol:'frame',action:()=>this.drawingKeyHere(true)},

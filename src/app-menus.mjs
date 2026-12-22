@@ -188,6 +188,7 @@ export function createAppMenus(ctx) {
       label: interfaceText("app.panels"), labelKey: "app.panels", icon: "layout",
       submenu: [
         row("properties", interfaceText("app.properties"), "inspector"),
+        row("tween", "Tween", "tween"),
         row("vfx", "VFX", "fx"),
         row("library", interfaceText("app.library"), "library"),
         row("structure", interfaceText("app.structure"), "structure"),

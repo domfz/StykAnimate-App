@@ -1,0 +1,9 @@
+/* Nightshift: the Tween tab (src/tween-panel.mjs). */
+@layer features {
+  :where(#tween-panel) { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; color: var(--text-1); font: var(--type-ui); }
+  .tween-body { flex: 1 1 auto; min-block-size: 0; overflow: auto; padding: 0 var(--island-pad) var(--island-pad); scrollbar-gutter: stable; }
+  .tween-body > :nth-child(1 of .ui-section:not([hidden])) { padding-block-start: var(--space-2); }
+  .tween-preview { margin: var(--space-1) 0 0; color: var(--text-2); }
+  .tween-preview svg { display: block; }
+  .tween-preview figcaption { margin-block-start: var(--space-1); font-size: 11px; line-height: 1.35; color: var(--text-3, var(--text-2)); }
+}

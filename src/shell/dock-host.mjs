@@ -45,7 +45,7 @@ import {COLLECTIONS} from './dock-keyboard.mjs';
 import {groupHeaderAt} from './dock-tabs.mjs';
 import {setAttr, setFlag, setHidden} from '../ui/dom-write.mjs';
 
-const DEFAULT_ROOTS = Object.freeze({properties: '#properties-panel', vfx: '#vfx-panel', library: '#user-library',
+const DEFAULT_ROOTS = Object.freeze({properties: '#properties-panel', tween: '#tween-panel', vfx: '#vfx-panel', library: '#user-library',
   structure: '#builder-outliner', timeline: '#animation-timeline'});
 const STEP = 12, BIG_STEP = 40;
 /** Tall timeline stores this share of the window (the solver's 60% maximum). */
