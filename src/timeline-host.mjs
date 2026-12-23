@@ -168,6 +168,7 @@ export function createTimelineHost(ctx) {
       onCancel: () => ctx.drawing()?.cancel(),
       onionController: ctx.onionController,
       onAddFrame: () => actions["add-frame"](),
+      onTween: () => actions["tween-panel"]?.(),
       // The Simple frame bar's Edit together switch runs the header's command; syncRangeEdit writes its state.
       onToggleRangeEdit: () => actions["toggle-range-edit"](),
       localizationText: (key, params) => ctx.localization?.()?.t?.(key, params) ?? key,

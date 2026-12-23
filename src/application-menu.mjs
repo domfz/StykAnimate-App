@@ -82,7 +82,7 @@ export function applicationMenuItems(name, editor, desktop) {
       messageTuple(['first-frame', 'first', interfaceText("applicationMenu.firstFrame"), "Home"], {2: {key: "applicationMenu.firstFrame", params: {}}}), messageTuple(['previous-frame', 'previous', interfaceText("applicationMenu.previousFrame"), '←'], {2: {key: "applicationMenu.previousFrame", params: {}}}),
       messageTuple(['next-frame', 'next', interfaceText("applicationMenu.nextFrame"), '→'], {2: {key: "applicationMenu.nextFrame", params: {}}}), messageTuple(['last-frame', 'last', interfaceText("applicationMenu.lastFrame"), "End"], {2: {key: "applicationMenu.lastFrame", params: {}}}), null,
       messageTuple(['add-frame', 'plus', interfaceText("applicationMenu.addFrame"), 'A'], {2: {key: "applicationMenu.addFrame", params: {}}}),
-      ['tween-panel', 'tween', 'Tween frames…'], null,
+      messageTuple(['tween-panel', 'tween', interfaceText("tweenPanel.tweenFrames")], {2: {key: "tweenPanel.tweenFrames", params: {}}}), null,
       {label: interfaceText("applicationMenu.movieclip"), labelKey: "applicationMenu.movieclip", icon: 'frame', submenu: [
         messageTuple(['movieclip-new', 'frame', interfaceText("applicationMenu.newMovieclip")], {2: {key: "applicationMenu.newMovieclip", params: {}}}),
         messageTuple(['movieclip-create', 'frame', interfaceText("applicationMenu.movieclipFromSelection"), '', noFigure], {2: {key: "applicationMenu.movieclipFromSelection", params: {}}}),

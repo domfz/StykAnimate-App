@@ -57,7 +57,7 @@ Alt-drag copies follow the same rule. Overlapping selections are captured before
 replacement, and one Undo restores both source and overwritten keys. This follows
 [Adobe Premiere's keyframe replacement behavior](https://helpx.adobe.com/sa_en/premiere/desktop/add-video-effects/control-effects-and-transitions-using-keyframes/edit-keyframes-graphs.html).
 
-`_styk.layerSheet` owns the duration and every layer's ordered key sequence. Keys have stable cell IDs and either a retained pose reference (or explicit blank) or an imported source time. Figure `unique_id`, layer ID, cell ID, and pose-source ID are different identities. Changing time never allocates a figure identity.
+`_styk.layerSheet` owns the duration and every layer's ordered key sequence. A key the Tween tab wrote carries `tweened: true`, which only changes its colour; older versions keep it as an unknown field. Keys have stable cell IDs and either a retained pose reference (or explicit blank) or an imported source time. Figure `unique_id`, layer ID, cell ID, and pose-source ID are different identities. Changing time never allocates a figure identity.
 
 Imported spans are evaluated through an immutable compatibility baseline, retaining native holds, automatic easing and old authored curves. Only affected endpoints are captured when a span changes. This avoids copying a whole imported animation for one edit. Old native poses, unknown fields, and legacy curve data remain available for reading and native-project saving. They are not a second authoring surface.
 
@@ -173,6 +173,31 @@ zoom control changes Advanced time scale or Simple thumbnail width; Simple audio
 uses that same variable frame-to-pixel mapping. Ctrl/Cmd-wheel zooms at the pointer.
 Simple cards retain viewport eviction and fixed, bounded thumbnail resolution.
 The contextual regression is `node tests/timeline-context.browser.mjs`.
+
+### Tween tab
+
+The **Tween** tab beside Properties (`src/tween-panel.mjs`; also Animation › Tween frames…,
+View › Panels › Tween and Tween from here… on a keyframe's menu) tweens in the Advanced
+timeline, modelled on Stick Nodes' frame tweening. With a keyframe selected it tweens to the
+next keyframe or from the previous one: tween frames, hold at start and at end, spacing on
+ones, twos or threes, and a curve (Linear, Sine, Quadratic, Cubic, Quartic, Quintic,
+Exponential, Circular, Bounce; no curve overshoots, since a pose past a keyframe cannot be
+sampled) eased in, out or both, with a preview of the curve and its spacing chart. The
+settings persist in `stykanimate.tween.v1`.
+
+Applying replaces the frames between the two keyframes with real keyframes on the active
+layer, in one undo step (`bakeTween`): the old frames are removed, the new ones inserted,
+the segment eased linearly and `sheetBakeInbetweens` writes each frame at the pose of its
+source tick (start + progress × length), then every new key is set to hold, so dragging one
+out holds its pose instead of tweening. A shorter tween pads the layer's end, so the layer
+keeps its length; a longer one moves what follows. Pinned IK interpolates its target
+(docs/inverse-kinematics.md), so a foot pinned to the same place in both keyframes stays put.
+Drawing layers are not tweened. The keys written carry `tweened: true` and draw in
+`--sheet-cell-generated` / `--sheet-key-generated` (orange); they are ordinary keys in every
+other way. On one of them the tab says where its tween runs; Keep as keyframes and Keep this
+one as a keyframe clear the mark (`sheetMarkTweened`), and Remove tween frames deletes the
+frames between the keyframes (`removeTween`). Tests: `tests/tween-panel.test.mjs` and
+`engine/crates/styk-edit/tests/sheet_tween_frames.rs`.
 
 ### Onion range and thumbnail lifetime
 

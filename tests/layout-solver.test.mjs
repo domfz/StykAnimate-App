@@ -351,7 +351,7 @@ test('floating panels stay inside #viewport, never over the band, the stage head
     assert.equal(solution.panels.vfx.presentation, 'float');
     assert.equal(solution.panels.vfx.visible, true);
     assert.equal(solution.panels.properties.visible, true, 'VFX floating keeps Properties visible');
-    assert.deepEqual(solution.regions.right.groups.map(group => group.tabs), [['properties']]);
+    assert.deepEqual(solution.regions.right.groups.map(group => group.tabs), [['properties', 'tween']]);
   }
   // The stored rect is clamped, never rewritten.
   const stored = layout.modes.animate.panels.find(record => record.id === 'vfx').rect;
@@ -500,8 +500,8 @@ test('Timing, Review and Focus fold panels to strips and hide them', () => {
   const timing = solve(1440, 900, {layout: applyPreset(DEFAULT, 'animate', 'timing', {now: NOW, workspaceHeight: 848})});
   assert.equal(timing.regions.bottom.size, 339);
   assert.equal(timing.regions.right.state, 'docked');
-  assert.equal(timing.regions.right.strip, 40, 'VFX and Library wait in a strip beside Properties');
-  assert.deepEqual(timing.regions.right.panels.strip, ['vfx', 'library']);
+  assert.equal(timing.regions.right.strip, 40, 'VFX, Library and Tween wait in a strip beside Properties');
+  assert.deepEqual(timing.regions.right.panels.strip, ['vfx', 'library', 'tween']);
   assert.equal(timing.stage.width, 1440 - 8 - 320 - 8 - 40 - 8 - 8);
   const review = solve(1440, 900, {layout: applyPreset(DEFAULT, 'animate', 'review', {now: NOW})});
   assert.equal(review.regions.right.state, 'hidden');
@@ -534,9 +534,9 @@ test('splitter bounds stay ordered and keep the stage minimum', () => {
 test('panels report their presentation and visibility for the registry', () => {
   const animate = solve(1440, 900);
   assert.deepEqual(Object.fromEntries(Object.entries(animate.panels).map(([id, panel]) => [id, [panel.presentation, panel.visible]])), {
-    properties: ['docked', true], vfx: ['docked', false], library: ['docked', false], structure: ['unavailable', false], timeline: ['docked', true],
+    properties: ['docked', true], vfx: ['docked', false], library: ['docked', false], tween: ['docked', false], structure: ['unavailable', false], timeline: ['docked', true],
   });
-  assert.deepEqual(animate.regions.right.groups.map(group => [group.tabs, group.active]), [[['properties', 'vfx', 'library'], 'properties']]);
+  assert.deepEqual(animate.regions.right.groups.map(group => [group.tabs, group.active]), [[['properties', 'vfx', 'library', 'tween'], 'properties']]);
   assert.deepEqual(animate.regions.right.groups[0].rect, animate.regions.right.rect);
   const low = solve(1440, 520);
   assert.deepEqual([low.panels.timeline.presentation, low.panels.timeline.visible], ['strip', false]);
@@ -547,14 +547,14 @@ test('two islands on a side share its height by their weights, each at least isl
     panels: entry.panels.map(record => (record.id === 'library' ? {...record, group: 1} : record))}));
   const solution = solve(1440, 900, {layout: stack([0.75, 0.25])});
   const islands = solution.regions.right.groups;
-  assert.deepEqual(islands.map(island => island.tabs), [['properties', 'vfx'], ['library']]);
+  assert.deepEqual(islands.map(island => island.tabs), [['properties', 'vfx', 'tween'], ['library']]);
   assert.equal(islands[0].rect.height + 6 + islands[1].rect.height, 562);
   assert.equal(islands[0].rect.height, Math.round(556 * 0.75));
   assert.deepEqual(solution.aria['right-islands'], {min: 120, max: 436, now: 417});
   assert.equal(solution.aria['left-islands'], null);
   // Swapping VFX and Library between the islands keeps the islands' heights.
   const swapped = arranged('animate', entry => movePanel(movePanel(entry, 'vfx', 'right', {mode: 'animate', group: 1}), 'library', 'right', {mode: 'animate', group: 0}), stack([0.75, 0.25]));
-  assert.deepEqual(solve(1440, 900, {layout: swapped}).regions.right.groups.map(island => [island.tabs, island.rect.height]), [[['properties', 'library'], 417], [['vfx'], 139]]);
+  assert.deepEqual(solve(1440, 900, {layout: swapped}).regions.right.groups.map(island => [island.tabs, island.rect.height]), [[['properties', 'tween', 'library'], 417], [['vfx'], 139]]);
   // No island is squeezed under islandMin; in a tiny region they share it equally.
   assert.deepEqual(solve(1440, 900, {layout: stack([0.95, 0.05])}).regions.right.groups.map(island => island.rect.height), [436, 120]);
   const short = solve(1440, 380, {layout: stack([0.95, 0.05])});
@@ -598,7 +598,7 @@ test('records this version only keeps never reach the solution', () => {
   ]}}}, {now: NOW});
   const solution = solve(1440, 900, {layout});
   assert.equal(solution.regions.left.state, 'hidden', 'Structure outside Build and an unknown panel dock nothing');
-  assert.deepEqual(solution.regions.right.groups.map(group => group.tabs), [['properties', 'library', 'vfx']]);
+  assert.deepEqual(solution.regions.right.groups.map(group => group.tabs), [['properties', 'library', 'tween', 'vfx']]);
   assert.deepEqual([solution.panels.vfx.presentation, solution.panels.vfx.side], ['docked', 'right']);
   assert.equal(solution.panels.structure.presentation, 'unavailable');
   assert.equal('mixer' in solution.panels, false);

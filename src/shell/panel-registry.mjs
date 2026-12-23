@@ -85,12 +85,13 @@ export function normalizePanelDescriptor(input) {
 export const PANEL_CATALOG = Object.freeze([
   {id: 'properties', title: 'Properties', titleKey: 'shell.panel.properties', icon: 'inspector',
     docks: ['right', 'left'], floatable: true, min: 256, pref: 320, max: 420},
-  // Nightshift: the Tween tab (src/tween-panel.mjs).
-  {id: 'tween', title: 'Tween', icon: 'tween', docks: ['right', 'left'], floatable: true, min: 256, pref: 320, max: 420, modes: ['animate']},
   {id: 'vfx', title: 'VFX', titleKey: 'shell.panel.vfx', icon: 'fx',
     docks: ['right', 'left'], floatable: true, min: 256, pref: 320, max: 420},
   {id: 'library', title: 'Library', titleKey: 'shell.panel.library', icon: 'library',
     docks: ['right', 'left'], floatable: true, min: 256, pref: 320, max: 460},
+  // The Tween tab (src/tween-panel.mjs).
+  {id: 'tween', title: 'Tween', titleKey: 'shell.panel.tween', icon: 'tween',
+    docks: ['right', 'left'], floatable: true, min: 256, pref: 320, max: 420, modes: ['animate']},
   // Structure docks at 232 and narrows to 200 before its side folds to a strip
   // (wherever docking it would leave #viewport under its 360px floor).
   {id: 'structure', title: 'Structure', titleKey: 'shell.panel.structure', icon: 'structure',

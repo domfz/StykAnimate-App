@@ -17,9 +17,9 @@ the old module is deleted; **stays** not engine logic. Shares are of the engine 
 | `styk-engine` | 24 | 28 KiB | 6 | 0 | 0 | 0 | 18 | 63 % | 0 % | 63 % |
 | `styk-eval` | 80 | 327 KiB | 10 | 32 | 2 | 2 | 34 | 31 % | 56 % | 17 % |
 | `styk-export` | 16 | 80 KiB | 10 | 2 | 0 | 0 | 4 | 0 % | 6 % | 0 % |
-| `styk-formats` | 54 | 691 KiB | 20 | 6 | 1 | 22 | 5 | 70 % | 6 % | 7 % |
+| `styk-formats` | 54 | 692 KiB | 20 | 6 | 1 | 22 | 5 | 70 % | 6 % | 7 % |
 | `styk-render` | 51 | 76 KiB | 4 | 1 | 0 | 0 | 46 | 35 % | 29 % | 35 % |
-| **Total** | 357 | 2005 KiB | 82 | 60 | 13 | 28 | 174 | 54 % | 17 % | 27 % |
+| **Total** | 357 | 2006 KiB | 82 | 60 | 13 | 28 | 174 | 54 % | 17 % | 27 % |
 
 ## Engine modules
 
@@ -639,6 +639,7 @@ Interface: stays in JS.
 | `src/tutorials/tutorial-probe.mjs` |  | stays |  |
 | `src/tutorials/tutorial-targets.mjs` |  | stays |  |
 | `src/tutorials/tutorials.mjs` |  | stays |  |
+| `src/tween-panel.mjs` |  | stays | the Tween tab: tween frames between two keyframes on the layer timeline (docs/layer-timeline.md) |
 | `src/tweener-controls.mjs` |  | stays |  |
 | `src/ui-scale.mjs` |  | stays |  |
 | `src/ui/anchor-position.mjs` |  | stays |  |

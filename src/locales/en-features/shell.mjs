@@ -7,6 +7,7 @@ export default Object.freeze({
   "shell.preset.build": "Build",
   "shell.preset.buildTimeline": "Build + timeline",
   "shell.panel.properties": "Properties",
+  "shell.panel.tween": "Tween",
   "shell.panel.vfx": "VFX",
   "shell.panel.library": "Library",
   "shell.panel.structure": "Structure",

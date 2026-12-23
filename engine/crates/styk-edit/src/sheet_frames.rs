@@ -168,10 +168,10 @@ impl Editor {
         self.publish(plan, if blank { "Insert blank keyframe" } else { "Insert keyframe" }, selection, None)
     }
 
-    /// Nightshift: turns the inbetweens of `start..end` (end exclusive) into real keys. Every pose is evaluated
-    /// before any key is written, so eased motion is baked exactly. Drawing layers, empty exposures and ticks
-    /// past a layer's end are left alone.
-    /// `options.sources` (Nightshift Tween tab): for each target tick start+1..end-1, the (fractional) tick whose
+    /// Turns the inbetweens of `start..end` (end exclusive) into real keys. Every pose is evaluated
+    /// before any key is written, so eased motion is baked exactly. Drawing layers, existing keys, empty exposures
+    /// and ticks past a layer's end are left alone. The keys written are marked `tweened`.
+    /// `options.sources` (the Tween tab): for each target tick start+1..end-1, the (fractional) tick whose
     /// pose it takes, clamped to the segment. That gives custom curves, holds and spacing on twos.
     pub(crate) fn sheet_bake_inbetweens(&mut self, ids: &Value, start: f64, end: f64, options: &Value) -> Result<bool, EditError> {
         let ids: Vec<String> = self.list(ids).into_iter().filter(|id| !self.drawing_layer(std::slice::from_ref(id))).collect();
@@ -191,6 +191,7 @@ impl Editor {
         let mut plan = self.planner(&ids)?;
         let mut wrote = false;
         for id in &ids {
+            let mut written = Vec::new();
             for (tick, frame) in &frames {
                 let keys = plan.keys(id);
                 if *tick >= plan.end(id) {
@@ -201,14 +202,15 @@ impl Editor {
                     continue;
                 }
                 plan.write(id, *tick, frame, Write { blank: false, easing: Some(&previous), extend: false })?;
+                written.push(*tick);
                 wrote = true;
             }
-            // Generated keys carry `tweened: true`, so the timeline can colour them apart from drawn keys.
+            // The keys written here carry `tweened: true`, so the timeline can colour them apart from drawn keys.
             let keys: Vec<Value> = plan
                 .keys(id)
                 .into_iter()
                 .map(|key| match num(&key, "tick") {
-                    Some(tick) if tick > start && tick < end => {
+                    Some(tick) if written.contains(&tick) => {
                         let mut key = key.as_obj().cloned().unwrap_or_default();
                         key.set("tweened", Value::Bool(true));
                         Value::object(key)
@@ -225,7 +227,7 @@ impl Editor {
         self.publish(plan, "Tween frames", selection, None)
     }
 
-    /// Nightshift: sets (`flag`) or clears the `tweened` mark of the keys at ticks start..=end on these layers.
+    /// Sets (`flag`) or clears the `tweened` mark of the keys at ticks start..=end on these layers.
     pub(crate) fn sheet_mark_tweened(&mut self, ids: &Value, start: f64, end: f64, flag: bool) -> Result<bool, EditError> {
         let ids = self.list(ids);
         let mut plan = self.planner(&ids)?;

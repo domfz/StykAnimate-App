@@ -148,6 +148,8 @@ const limitOf = (catalog, key) => sizeLimits(catalog)[key] ?? {min: 0, max: MAX_
 
 const inspectorTabs = (docks = {}) => ['properties', 'vfx', 'library'].map((id, order) => ({id, dock: docks[id] ?? 'right', side: 'right', order}));
 const timelineRecord = dock => ({id: 'timeline', dock, side: 'bottom', order: 0});
+// The Tween tab belongs to Animate only, so only Animate's own presets place it; elsewhere it takes its home place.
+const tweenRecord = dock => ({id: 'tween', dock, side: 'right', order: 3});
 // Structure starts folded to its strip in Build, so the canvas has the room; its tab or strip opens it.
 const structureRecord = {id: 'structure', dock: 'strip', side: 'left', order: 0};
 const animateArrangement = {rail: 'left', bottomSpan: 'full', panels: [...inspectorTabs(), timelineRecord('bottom')]};
@@ -161,10 +163,10 @@ const animateArrangement = {rail: 'left', bottomSpan: 'full', panels: [...inspec
 export const PRESETS = deepFreeze([
   {id: 'animate', title: 'Animate', titleKey: 'shell.preset.animate', modes: ['animate'], arrangement: animateArrangement},
   {id: 'timing', title: 'Timing', titleKey: 'shell.preset.timing', modes: ['animate'], sizes: {bottom: 0.4},
-    arrangement: {rail: 'left', bottomSpan: 'full', panels: [...inspectorTabs({vfx: 'strip', library: 'strip'}), timelineRecord('bottom')]}},
+    arrangement: {rail: 'left', bottomSpan: 'full', panels: [...inspectorTabs({vfx: 'strip', library: 'strip'}), tweenRecord('strip'), timelineRecord('bottom')]}},
   {id: 'focus', title: 'Focus', titleKey: 'shell.preset.focus', modes: [...MODES], toggle: 'focus'},
   {id: 'review', title: 'Review', titleKey: 'shell.preset.review', modes: ['animate'],
-    arrangement: {rail: 'left', bottomSpan: 'full', panels: [...inspectorTabs({properties: 'hidden', vfx: 'hidden', library: 'hidden'}), timelineRecord('strip')]}},
+    arrangement: {rail: 'left', bottomSpan: 'full', panels: [...inspectorTabs({properties: 'hidden', vfx: 'hidden', library: 'hidden'}), tweenRecord('hidden'), timelineRecord('strip')]}},
   {id: 'draw', title: 'Draw', titleKey: 'shell.preset.draw', modes: ['draw'], arrangement: animateArrangement},
   {id: 'build', title: 'Build', titleKey: 'shell.preset.build', modes: ['rig'],
     arrangement: {rail: 'left', bottomSpan: 'full', panels: [structureRecord, ...inspectorTabs(), timelineRecord('hidden')]}},

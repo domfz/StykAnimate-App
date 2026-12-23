@@ -1,18 +1,19 @@
 /**
- * Nightshift: the Tween tab (beside Properties), modelled on Stick Nodes' frame tweening.
+ * The Tween tab (beside Properties), modelled on Stick Nodes' frame tweening.
  *
  * Pick a keyframe on the advanced timeline; the tab tweens from it to the next keyframe (or from the previous one
  * to it). Settings: tween frames, hold at start / end (Stick Nodes' delay), spacing on ones / twos / threes, the
  * curve (Stick Nodes' interpolations) and ease in / out. Applying replaces whatever lies between the two keyframes
  * with real keyframes at the tweened poses (engine `sheetBakeInbetweens` with per-frame source ticks), marked
  * `tweened` so the timeline draws them orange. They stay editable; Remove and Keep as keyframes act on the run.
- * Only the active layer changes. UI strings are English on purpose (Nightshift is a personal build).
+ * Only the active layer changes; the layer keeps its length. Drawing layers are not tweened. docs/TIMELINE.md.
  */
-import {renderInspector} from './inspector-kit.mjs';
+import {escapeHTML, renderInspector} from './inspector-kit.mjs';
+import {t as interfaceText} from './localization.mjs';
 import {updateInspectorDOM} from './inspector-dom.mjs';
 import {sheetKeyAt} from './layer-sheet.mjs';
 
-const STORE = 'nightshift.tween.v1';
+const STORE = 'stykanimate.tween.v1';
 const LIMIT = 500;
 export const TWEEN_DEFAULTS = Object.freeze({frames: 3, curve: 'linear', ease: 'in-out', holdStart: 0, holdEnd: 0, spacing: 1, direction: 'next'});
 
@@ -25,18 +26,18 @@ const bounceOut = t => {
 };
 /** Stick Nodes' interpolations that stay between the two poses (no overshoot: a pose past a keyframe cannot be sampled). */
 export const CURVES = Object.freeze([
-  {id: 'linear', label: 'Linear', in: t => t},
-  {id: 'sine', label: 'Sine', in: t => 1 - Math.cos(t * Math.PI / 2)},
-  {id: 'quad', label: 'Quadratic', in: t => t * t},
-  {id: 'cubic', label: 'Cubic', in: t => t ** 3},
-  {id: 'quart', label: 'Quartic', in: t => t ** 4},
-  {id: 'quint', label: 'Quintic', in: t => t ** 5},
-  {id: 'expo', label: 'Exponential', in: t => t <= 0 ? 0 : 2 ** (10 * t - 10)},
-  {id: 'circ', label: 'Circular', in: t => 1 - Math.sqrt(1 - t * t)},
-  {id: 'bounce', label: 'Bounce', in: t => 1 - bounceOut(1 - t)},
+  {id: 'linear', in: t => t},
+  {id: 'sine', in: t => 1 - Math.cos(t * Math.PI / 2)},
+  {id: 'quad', in: t => t * t},
+  {id: 'cubic', in: t => t ** 3},
+  {id: 'quart', in: t => t ** 4},
+  {id: 'quint', in: t => t ** 5},
+  {id: 'expo', in: t => t <= 0 ? 0 : 2 ** (10 * t - 10)},
+  {id: 'circ', in: t => 1 - Math.sqrt(1 - t * t)},
+  {id: 'bounce', in: t => 1 - bounceOut(1 - t)},
 ]);
-const EASES = [{id: 'in', label: 'Ease in'}, {id: 'out', label: 'Ease out'}, {id: 'in-out', label: 'In & out'}];
-const SPACINGS = [{id: 1, label: 'Ones'}, {id: 2, label: 'Twos'}, {id: 3, label: 'Threes'}];
+const EASES = [{id: 'in', key: 'tweenPanel.easeIn'}, {id: 'out', key: 'tweenPanel.easeOut'}, {id: 'in-out', key: 'tweenPanel.easeInOut'}];
+const SPACINGS = [{id: 1, key: 'tweenPanel.ones'}, {id: 2, key: 'tweenPanel.twos'}, {id: 3, key: 'tweenPanel.threes'}];
 
 export function curveValue(curveId, ease, t) {
   const curve = CURVES.find(item => item.id === curveId) ?? CURVES[0];
@@ -59,7 +60,7 @@ export function tweenSamples(o) {
 }
 
 const solid = key => Boolean(key) && !key.empty && key.value?.frameId !== null;
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const say = interfaceText;
 
 function loadOptions(storage) {
   try {
@@ -81,15 +82,15 @@ function sanitize(o) {
 
 /** What the playhead is on, for the active layer of the layer timeline. */
 export function tweenContext(editor, timelineMode) {
-  if (timelineMode === 'simple') return {problem: 'Tweening works in the Advanced timeline. Switch the timeline to Advanced, then select a keyframe.'};
+  if (timelineMode === 'simple') return {problem: say('tweenPanel.needsAdvanced')};
   const sheet = editor?.report?._styk?.layerSheet;
-  if (!sheet) return {problem: 'This project has no layer timeline.'};
+  if (!sheet) return {problem: say('tweenPanel.noLayerSheet')};
   const id = editor.activeLayerId, layer = editor.getLayer?.(id);
-  if (!layer) return {problem: 'Select a layer on the timeline.'};
-  if (layer.drawing) return {problem: 'Drawing layers can’t be tweened. Select a keyframe on a figure layer.', layer};
+  if (!layer) return {problem: say('tweenPanel.selectLayer')};
+  if (layer.drawing) return {problem: say('tweenPanel.drawingLayer'), layer};
   const track = sheet.tracks?.[id], keys = track?.keys ?? [], {key, index} = sheetKeyAt(track, editor.tick);
   if (!solid(key) || key.tick !== editor.tick)
-    return {problem: `Select a keyframe on “${layer.name}” to tween from it. Click a keyframe dot on the timeline.`, layer};
+    return {problem: say('tweenPanel.selectKeyframe', {layer: layer.name}), layer};
   if (key.tweened) {
     let a = index, b = index;
     while (a > 0 && keys[a].tweened) a--;
@@ -109,17 +110,52 @@ function previewMarkup(o) {
   const x = i => pad + (W - 2 * pad) * i, y = v => pad + (H - 2 * pad) * (1 - v);
   let path = '';
   for (let s = 0; s <= 48; s++) { const t = s / 48; path += `${s ? 'L' : 'M'}${x(t).toFixed(1)} ${y(curveValue(o.curve, o.ease, t)).toFixed(1)}`; }
-  const dots = samples.map((v, i) => `<circle cx="${x((i + 1) / (n + 1)).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="#ff9f43"/>`).join('');
-  const ticks = samples.map(v => `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${chartY - 6}" y2="${chartY + 6}" stroke="#ff9f43" stroke-width="2"/>`).join('');
+  const dots = samples.map((v, i) => `<circle cx="${x((i + 1) / (n + 1)).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" class="tween-dot"/>`).join('');
+  const ticks = samples.map(v => `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${chartY - 6}" y2="${chartY + 6}" class="tween-tick"/>`).join('');
   const keyTick = v => `<circle cx="${x(v)}" cy="${chartY}" r="4.5" fill="currentColor"/>`;
-  return `<figure class="tween-preview" aria-label="Spacing preview">
+  return `<figure class="tween-preview" aria-label="${escapeHTML(say('tweenPanel.preview'))}">
     <svg viewBox="0 0 ${W} ${chartY + 16}" width="100%" role="img" aria-hidden="true">
       <rect x="${pad}" y="${pad}" width="${W - 2 * pad}" height="${H - 2 * pad}" rx="4" fill="none" stroke="currentColor" stroke-opacity=".18"/>
       <path d="${path}" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"/>${dots}
       <line x1="${x(0)}" x2="${x(1)}" y1="${chartY}" y2="${chartY}" stroke="currentColor" stroke-opacity=".4"/>${ticks}${keyTick(0)}${keyTick(1)}
     </svg>
-    <figcaption>Top: how far each added frame moves over time. Bottom: spacing chart from keyframe to keyframe; ticks bunched together mean slow motion.</figcaption>
+    <figcaption>${escapeHTML(say('tweenPanel.previewCaption'))}</figcaption>
   </figure>`;
+}
+
+const layerEndOf = (editor, id) => editor.report._styk.layerSheet.tracks[id]?.end ?? 0;
+/** Fewer frames than before: the layer's last keyframe holds longer, so the layer keeps its length (no empty end). */
+function keepLength(editor, ids, layerEnd, net) {
+  if (net < 0) editor.sheetInsertFrames(ids, layerEnd + net, -net);
+}
+
+/**
+ * Replaces the frames between the keyframes at `start` and `end` on layer `id` with one tween frame per sample (the
+ * progress `tweenSamples` gives), in one undo step. Returns the tick the end keyframe moved to.
+ */
+export function bakeTween(editor, id, start, end, samples) {
+  const ids = [id], n = samples.length, between = end - start - 1, b = start + n + 1, layerEnd = layerEndOf(editor, id);
+  editor.movieclipBatch(say('tweenPanel.historyTween'), () => {
+    if (between > 0) editor.sheetRemoveFrames(ids, start + 1, end - 1);
+    editor.sheetInsertFrames(ids, start + 1, n);
+    keepLength(editor, ids, layerEnd, n - between);
+    // Sampled on a linear segment, so the curve alone decides the spacing.
+    editor.sheetSetEasing(ids, start, start, {interpolation: 'linear'});
+    editor.sheetBakeInbetweens(ids, start, b, {sources: samples.map(v => start + v * (b - start))});
+    // Every frame is a key now; hold easing keeps a later drag of one of them a plain hold.
+    editor.sheetSetEasing(ids, start, b - 1, {interpolation: 'constant'});
+  });
+  return b;
+}
+
+/** Deletes the frames between the keyframes at `start` and `end` on layer `id`, in one undo step; the layer keeps its length. */
+export function removeTween(editor, id, start, end) {
+  const layerEnd = layerEndOf(editor, id), between = end - start - 1;
+  if (between < 1) return;
+  editor.movieclipBatch(say('tweenPanel.historyRemove'), () => {
+    editor.sheetRemoveFrames([id], start + 1, end - 1);
+    keepLength(editor, [id], layerEnd, -between);
+  });
 }
 
 export function installTweenPanel({editor, actions, root, open, storage = globalThis.localStorage, timelineMode, pause, finishEdit, toast, onError}) {
@@ -141,69 +177,72 @@ export function installTweenPanel({editor, actions, root, open, storage = global
   function descriptor() {
     const c = tweenContext(editor, timelineMode());
     if (c.problem) return {kind: 'tween', sections: [
-      {id: 'tween-intro', title: 'Tween', icon: 'tween', rows: [{kind: 'meta', text: c.problem},
-        {kind: 'meta', text: 'Tween frames are real keyframes, drawn orange on the timeline. You can pose, move and delete them like any keyframe.'}]},
+      {id: 'tween-intro', title: say('tweenPanel.title'), icon: 'tween', rows: [{kind: 'meta', text: c.problem},
+        {kind: 'meta', text: say('tweenPanel.about')}]},
     ]};
     if (c.generated) {
-      const fromText = `keyframe ${c.from.tick + 1}`, toText = c.to ? `keyframe ${c.to.tick + 1}` : 'the end';
+      const from = c.from.tick + 1, to = c.to ? c.to.tick + 1 : null, layer = c.layer.name;
       return {kind: 'tween', sections: [
-        {id: 'tween-generated', title: `Tween frame ${c.position} of ${c.count}`, icon: 'tween', rows: [
-          {kind: 'meta', text: `Generated between ${fromText} and ${toText} on “${c.layer.name}”. It is a real keyframe: pose it freely. To change the tween, go to the start keyframe and apply again.`},
-          {kind: 'actions', fill: true, label: 'Go to', items: [
-            {action: 'tween-goto-start', label: `Go to ${fromText}`, text: true, variant: 'outline'},
-            {action: 'tween-goto-end', label: `Go to ${toText}`, text: true, variant: 'outline', disabled: !c.to},
+        {id: 'tween-generated', title: say('tweenPanel.generatedTitle', {position: c.position, count: c.count}), icon: 'tween', rows: [
+          {kind: 'meta', text: to ? say('tweenPanel.generatedAbout', {from, to, layer}) : say('tweenPanel.generatedAboutEnd', {from, layer})},
+          {kind: 'actions', fill: true, label: say('tweenPanel.goTo'), items: [
+            {action: 'tween-goto-start', label: say('tweenPanel.goToKeyframe', {frame: from}), text: true, variant: 'outline'},
+            ...(to ? [{action: 'tween-goto-end', label: say('tweenPanel.goToKeyframe', {frame: to}), text: true, variant: 'outline'}] : []),
           ]},
-          {kind: 'actions', fill: true, label: 'Keep', items: [
-            {action: 'tween-keep-one', label: 'Keep this one as a keyframe', text: true, variant: 'ghost', disabled: c.locked,
-              tip: 'Turns this frame into an ordinary keyframe (no longer orange). Remove and re-tween leave it alone.'},
+          {kind: 'actions', fill: true, label: say('tweenPanel.keep'), items: [
+            {action: 'tween-keep-one', label: say('tweenPanel.keepOne'), text: true, variant: 'ghost', disabled: c.locked,
+              tip: say('tweenPanel.keepOneTip')},
           ]},
         ]},
       ]};
     }
     const {start, end, run, between} = segment(c), samples = tweenSamples(options), added = samples.length;
     const forward = options.direction === 'next';
-    const where = start && end ? `Keyframe ${start.tick + 1} → keyframe ${end.tick + 1} on “${c.layer.name}”.` : '';
-    const missing = forward ? `“${c.layer.name}” has no keyframe after this one. Add one to tween to.` : `“${c.layer.name}” has no keyframe before this one.`;
-    const replaces = between ? ` Replaces the ${plural(between, 'frame')} between them${run ? ` (${plural(run, 'tween frame')})` : ''}.` : '';
+    const layer = c.layer.name;
+    const where = start && end ? say('tweenPanel.span', {from: start.tick + 1, to: end.tick + 1, layer}) : '';
+    const missing = say(forward ? 'tweenPanel.noNext' : 'tweenPanel.noPrevious', {layer});
+    const replaces = !between ? '' : ' ' + (run === between ? say('tweenPanel.replacesTween', {count: between}) : say('tweenPanel.replaces', {count: between}));
     const ready = Boolean(start && end) && !c.locked && added > 0;
-    const stepper = (key, label, tip) => ({kind: 'stepper', id: `tween-${key}`, label, value: options[key], min: 0, max: LIMIT, disabled: c.locked, data: {'tween-field': key},
-      down: {action: `tween-${key}-less`, label: `Less: ${label}`}, up: {action: `tween-${key}-more`, label: `More: ${label}`}, tip});
+    const stepper = key => {
+      const label = say(`tweenPanel.${key}`);
+      return {kind: 'stepper', id: `tween-${key}`, label, value: options[key], min: 0, max: LIMIT, disabled: c.locked, data: {'tween-field': key},
+        down: {action: `tween-${key}-less`, label: say('tweenPanel.less', {label})}, up: {action: `tween-${key}-more`, label: say('tweenPanel.more', {label})}, tip: say(`tweenPanel.${key}Tip`)};
+    };
+    const held = options.holdStart + options.holdEnd;
     const linear = options.curve === 'linear';
     return {kind: 'tween', sections: [
-      {id: 'tween-target', title: `Keyframe ${c.key.tick + 1}`, icon: 'tween', rows: [
-        {kind: 'segmented', mode: 'pressed', label: 'Direction', description: 'Tween direction', fill: true, value: options.direction, options: [
-          {value: 'previous', label: '← From previous', action: 'tween-direction-previous', disabled: !c.previous, tip: 'Tween from the previous keyframe to this one'},
-          {value: 'next', label: 'To next →', action: 'tween-direction-next', disabled: !c.next, tip: 'Tween from this keyframe to the next one'},
+      {id: 'tween-target', title: say('tweenPanel.keyframe', {frame: c.key.tick + 1}), icon: 'tween', rows: [
+        {kind: 'segmented', mode: 'pressed', label: say('tweenPanel.direction'), description: say('tweenPanel.directionDescription'), fill: true, value: options.direction, options: [
+          {value: 'previous', label: say('tweenPanel.fromPrevious'), action: 'tween-direction-previous', disabled: !c.previous, tip: say('tweenPanel.fromPreviousTip')},
+          {value: 'next', label: say('tweenPanel.toNext'), action: 'tween-direction-next', disabled: !c.next, tip: say('tweenPanel.toNextTip')},
         ]},
-        {kind: 'meta', text: c.locked ? 'This layer is locked.' : start && end ? where + replaces : missing},
+        {kind: 'meta', text: c.locked ? say('tweenPanel.locked') : start && end ? where + replaces : missing},
       ]},
-      {id: 'tween-timing', title: 'Timing', icon: 'timeline', rows: [
-        stepper('frames', 'Tween frames', 'In-between frames from one pose to the other (Stick Nodes: tween frames)'),
-        stepper('holdStart', 'Hold at start', 'Frames the start pose stays still before it moves (Stick Nodes: delay)'),
-        stepper('holdEnd', 'Hold at end', 'Frames the end pose arrives early and stays still'),
-        {kind: 'segmented', mode: 'pressed', label: 'Spacing', description: 'Spacing', fill: true, value: options.spacing,
-          options: SPACINGS.map(s => ({value: s.id, label: s.label, action: `tween-spacing-${s.id}`, tip: s.id === 1 ? 'A new pose every frame' : `Each pose held for ${s.id} frames (animating on ${s.label.toLowerCase()})`}))},
-        {kind: 'meta', text: `Adds ${plural(added, 'frame')}: ${options.holdStart ? `${options.holdStart} hold + ` : ''}${options.frames} moving${options.holdEnd ? ` + ${options.holdEnd} hold` : ''}.`},
+      {id: 'tween-timing', title: say('tweenPanel.timing'), icon: 'timeline', rows: [
+        stepper('frames'), stepper('holdStart'), stepper('holdEnd'),
+        {kind: 'segmented', mode: 'pressed', label: say('tweenPanel.spacing'), description: say('tweenPanel.spacing'), fill: true, value: options.spacing,
+          options: SPACINGS.map(s => ({value: s.id, label: say(s.key), action: `tween-spacing-${s.id}`, tip: s.id === 1 ? say('tweenPanel.onesTip') : say('tweenPanel.heldTip', {count: s.id})}))},
+        {kind: 'meta', text: held ? say('tweenPanel.addsWithHolds', {count: added, moving: options.frames, held}) : say('tweenPanel.addsMoving', {count: added})},
       ]},
-      {id: 'tween-motion', title: 'Motion', icon: 'tween', rows: [
-        {kind: 'select', id: 'tween-curve', label: 'Curve', value: options.curve, data: {'tween-field': 'curve'},
-          options: CURVES.map(curve => ({value: curve.id, label: curve.label}))},
-        {kind: 'segmented', mode: 'pressed', label: 'Ease', description: 'Ease', fill: true, value: options.ease, disabled: linear,
-          options: EASES.map(e => ({value: e.id, label: e.label, action: `tween-ease-${e.id}`, tip: linear ? 'Choose a curve other than Linear to ease' : undefined}))},
+      {id: 'tween-motion', title: say('tweenPanel.motion'), icon: 'tween', rows: [
+        {kind: 'select', id: 'tween-curve', label: say('tweenPanel.curve'), value: options.curve, data: {'tween-field': 'curve'},
+          options: CURVES.map(curve => ({value: curve.id, label: say(`tweenPanel.curve.${curve.id}`)}))},
+        {kind: 'segmented', mode: 'pressed', label: say('tweenPanel.ease'), description: say('tweenPanel.ease'), fill: true, value: options.ease, disabled: linear,
+          options: EASES.map(e => ({value: e.id, label: say(e.key), action: `tween-ease-${e.id}`, tip: linear ? say('tweenPanel.easeNeedsCurve') : undefined}))},
         {kind: 'markup', html: previewMarkup(options)},
       ]},
-      {id: 'tween-apply', title: 'Apply', icon: 'check', rows: [
-        {kind: 'actions', fill: true, label: 'Apply tween', items: [
-          {action: 'tween-apply', icon: 'tween', label: run || between ? `Replace with ${plural(added, 'tween frame')}` : `Add ${plural(added, 'tween frame')}`, text: true, variant: 'primary', disabled: !ready},
+      {id: 'tween-apply', title: say('tweenPanel.apply'), icon: 'check', rows: [
+        {kind: 'actions', fill: true, label: say('tweenPanel.applyTween'), items: [
+          {action: 'tween-apply', icon: 'tween', label: say(run || between ? 'tweenPanel.replace' : 'tweenPanel.add', {count: added}), text: true, variant: 'primary', disabled: !ready},
         ]},
-        {kind: 'actions', fill: true, label: 'Tween frames', items: [
-          {action: 'tween-remove', icon: 'trash', label: 'Remove tween frames', text: true, variant: 'ghost', disabled: !run || c.locked,
-            tip: 'Deletes the frames between the two keyframes, so they sit next to each other again'},
-          {action: 'tween-keep', icon: 'check', label: 'Keep as keyframes', text: true, variant: 'ghost', disabled: !run || c.locked,
-            tip: 'Turns the orange tween frames into ordinary keyframes'},
+        {kind: 'actions', fill: true, label: say('tweenPanel.frames'), items: [
+          {action: 'tween-remove', icon: 'trash', label: say('tweenPanel.remove'), text: true, variant: 'ghost', disabled: !run || c.locked,
+            tip: say('tweenPanel.removeTip')},
+          {action: 'tween-keep', icon: 'check', label: say('tweenPanel.keepAll'), text: true, variant: 'ghost', disabled: !run || c.locked,
+            tip: say('tweenPanel.keepAllTip')},
         ]},
-        {kind: 'actions', label: 'Settings', items: [{action: 'tween-reset', label: 'Reset settings', text: true, variant: 'ghost', size: 'sm'}]},
-        {kind: 'meta', text: 'Tween frames are real keyframes, drawn orange on the timeline: pose, move or delete them like any keyframe. Ctrl+Z undoes a whole tween.'},
+        {kind: 'actions', label: say('tweenPanel.settings'), items: [{action: 'tween-reset', label: say('tweenPanel.reset'), text: true, variant: 'ghost', size: 'sm'}]},
+        {kind: 'meta', text: say('tweenPanel.footer')},
       ]},
     ]};
   }
@@ -218,33 +257,18 @@ export function installTweenPanel({editor, actions, root, open, storage = global
   function current() {
     const c = tweenContext(editor, timelineMode());
     if (c.problem) { toast(c.problem); return null; }
-    if (c.locked) { toast('This layer is locked.'); return null; }
+    if (c.locked) { toast(say('tweenPanel.locked')); return null; }
     return c;
   }
   function apply() {
     const c = current();
     if (!c || c.generated) return;
-    const {start, end, between} = segment(c), samples = tweenSamples(options), n = samples.length;
-    if (!start || !end) return toast(options.direction === 'next' ? 'There is no keyframe after this one to tween to.' : 'There is no keyframe before this one.');
-    if (!n) return toast('Set at least one tween or hold frame.');
+    const {start, end} = segment(c), samples = tweenSamples(options), n = samples.length;
+    if (!start || !end) return toast(say(options.direction === 'next' ? 'tweenPanel.noNextToast' : 'tweenPanel.noPreviousToast'));
+    if (!n) return toast(say('tweenPanel.nothingToAdd'));
     pause?.(); finishEdit?.();
-    const ids = [c.id], a = start.tick, b = a + n + 1, layerEnd = layerEndOf(c.id);
-    editor.movieclipBatch('Tween frames', () => {
-      if (between > 0) editor.sheetRemoveFrames(ids, a + 1, end.tick - 1);
-      editor.sheetInsertFrames(ids, a + 1, n);
-      keepLength(ids, layerEnd, n - between);
-      // Sampled on a linear segment, so the curve alone decides the spacing.
-      editor.sheetSetEasing(ids, a, a, {interpolation: 'linear'});
-      editor.sheetBakeInbetweens(ids, a, b, {sources: samples.map(v => a + v * (b - a))});
-      // Every frame is a key now; hold easing keeps a later drag of one of them a plain hold.
-      editor.sheetSetEasing(ids, a, b - 1, {interpolation: 'constant'});
-    });
-    editor.seek(options.direction === 'next' ? a : b);
-  }
-  const layerEndOf = id => editor.report._styk.layerSheet.tracks[id]?.end ?? 0;
-  /** Fewer frames than before: the layer's last keyframe holds longer, so the layer keeps its length (no empty end). */
-  function keepLength(ids, layerEnd, net) {
-    if (net < 0) editor.sheetInsertFrames(ids, layerEnd + net, -net);
+    const b = bakeTween(editor, c.id, start.tick, end.tick, samples);
+    editor.seek(options.direction === 'next' ? start.tick : b);
   }
   function onRun(fn) {
     const c = current();
@@ -259,8 +283,7 @@ export function installTweenPanel({editor, actions, root, open, storage = global
     'tween-panel': () => api.open(),
     'tween-apply': () => run(apply),
     'tween-remove': () => run(() => onRun((ids, start, end) => {
-      const layerEnd = layerEndOf(ids[0]), between = end.tick - start.tick - 1;
-      editor.movieclipBatch('Remove tween frames', () => { editor.sheetRemoveFrames(ids, start.tick + 1, end.tick - 1); keepLength(ids, layerEnd, -between); });
+      removeTween(editor, ids[0], start.tick, end.tick);
       editor.seek(options.direction === 'next' ? start.tick : start.tick + 1);
     })),
     'tween-keep': () => run(() => onRun((ids, start, end) => editor.sheetMarkTweened(ids, start.tick + 1, end.tick - 1, false))),

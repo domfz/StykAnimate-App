@@ -76,6 +76,7 @@ mod session;
 mod session_commands;
 mod session_live_worker;
 mod session_native;
+mod sheet_tween_frames;
 mod spatial_shape;
 mod sprite_segment;
 mod vfx_remaining;

@@ -9,6 +9,7 @@ What's new in each version of StykAnimate.
 ### Added
 
 - My library now shows Pivot figures (.stk) and animations (.piv) copied into its folder; an animation opens in a new tab.
+- A Tween tab fills the frames between two keyframes with editable keyframes, with holds, spacing and easing curves; tween frames show in orange on the timeline.
 
 ### Fixed
 

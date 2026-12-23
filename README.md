@@ -38,14 +38,14 @@ This branch (`nightshift`, the default branch of this fork) is a personal build 
   does and doesn't do.
 - With **Edit N frames together** on, the IK switches change the joint in every selected keyframe at once (one undo step).
 
-**Library and Pivot files**
+**Library and Pivot files** (now also in the original's `main`)
 - My library lists Pivot `.stk` and `.piv` files; inserting a `.piv` opens it as a project.
 - Compressed Pivot `.stk` figures without the marker byte (bare zlib) open instead of failing with "Unsupported STK layout".
 - Deep folder paths in the Library stay inside the panel.
 
 **Other**
 - Updates from the official release feed are turned off, so an official update can't replace this build.
-- The Nightshift UI text is English only (not localized).
+- The IK help text is English only (not localized).
 
 Build it with `npm run engine:build` and `npm run dist:linux` (see [Build from source](#build-from-source)); the AppImage lands in `release/`.
 

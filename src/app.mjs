@@ -5641,9 +5641,9 @@ async function init() {
   window.styk.library = new UserLibrary({editor, desktop: desktop ?? createBrowserLibraryApi({library: new LocalLibrary(),
     community: new CommunityLibrary({downloads: new DownloadLedger(localStorageLedgerStorage())})}), exporter:documentExporter, importer, pause, finishEdit:finishCurrentEdit, setTool, vfxInspector, hotkeys,
     activate: id => shell.showPanel(id, {focus: false}), playheadHeld: () => state.scrubbing,
-    openDocument: (result, name) => acceptImport(result, name)});
+    openProject: guarded(file => importFiles([file]))});
   shell.define({id: 'library', root: () => $('user-library'), onVisibility: visible => window.styk.library.panelVisible(visible)});
-  // Nightshift: the Tween tab (src/tween-panel.mjs).
+  // The Tween tab (src/tween-panel.mjs).
   window.styk.tween = installTweenPanel({editor, actions, root: $('tween-panel'), open: () => shell.showPanel('tween'),
     timelineMode: () => state.settings.timelineMode, pause, finishEdit: finishCurrentEdit, toast: text => toast(text), onError: fail});
   shell.define({id: 'tween', root: () => $('tween-panel'), onVisibility: visible => window.styk.tween.visible(visible)});
